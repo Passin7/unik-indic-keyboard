@@ -49,12 +49,12 @@ jobs:
         name: UnikIndicKeyboard
         
     - name: Create Release
-      uses: softprops/action-gh-release@v1
+      uses: softprops/action-gh-release@v2
       with:
         files: UnikIndicKeyboard.exe
         generate_release_notes: true
         body: |
-          ## Unik Indic Keyboard v${{ github.ref_name }}
+          ## Unik Indic Keyboard v1.0.0
           
           A beautiful English to Devanagari (Marathi/Hindi) transliteration keyboard for Windows 10/11.
           
