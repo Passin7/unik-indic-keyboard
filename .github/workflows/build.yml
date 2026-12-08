@@ -2,69 +2,40 @@ name: Build and Release
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
     tags:
       - 'v*'
   pull_request:
-    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: windows-latest
-    
+
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-      
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: '8.0.x'
-        
-    - name: Restore dependencies
-      run: dotnet restore
-      
-    - name: Build
-      run: dotnet build -c Release --no-restore
-      
-    - name: Publish
-      run: dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o ./publish
-      
-    - name: Upload Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: UnikIndicKeyboard
-        path: ./publish/*.exe
-        
-  release:
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    
-    steps:
-    - name: Download artifact
-      uses: actions/download-artifact@v4
-      with:
-        name: UnikIndicKeyboard
-        
-    - name: Create Release
-      run: |
-        gh release create v1.0.1 \
-          --title "Unik Indic Keyboard v1.0.1" \
-          --notes "## Unik Indic Keyboard v1.0.1
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-A beautiful English to Devanagari (Marathi/Hindi) transliteration keyboard for Windows 10/11.
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
 
-### Features:
-- Real-time transliteration as you type
-- Marathi and Hindi language support  
-- Google Indic Keyboard compatible typing
-- Elegant and intuitive UI
+      - name: Publish
+        run: dotnet publish UnikIndicKeyboard.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o ./publish
 
-### How to use:
-1. Download the .exe file
-2. Run the application
-3. Type in English, see Devanagari instantly!"
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UnikIndicKeyboard
+          path: ./publish/UnikIndicKeyboard.exe
+
+      - name: Create GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "${{ github.ref_name }}" ./publish/UnikIndicKeyboard.exe --title "Unik Indic Keyboard ${{ github.ref_name }}" --generate-notes
