@@ -12,6 +12,7 @@
         Background="Transparent"
         ResizeMode="NoResize"
         Topmost="True"
+        ShowActivated="False"
         ShowInTaskbar="True"
         Left="100" Top="100"
         MouseLeftButtonDown="Window_MouseLeftButtonDown">
