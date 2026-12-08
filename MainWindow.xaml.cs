@@ -14,6 +14,14 @@ public partial class MainWindow : Window
     private bool _isNumberMode = false;
     private System.Windows.Threading.DispatcherTimer? _typingTimer;
     private const int WM_CLIPBOARDUPDATE = 0x031D;
+    private const int GWL_EXSTYLE = -20;
+    private const int WS_EX_NOACTIVATE = 0x08000000;
+
+    [DllImport("user32.dll")]
+    private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+
+    [DllImport("user32.dll")]
+    private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool AddClipboardFormatListener(IntPtr hwnd);
@@ -44,6 +52,11 @@ public partial class MainWindow : Window
     {
         var helper = new WindowInteropHelper(this);
         AddClipboardFormatListener(helper.Handle);
+
+        // Do not take focus when keys are clicked, so text goes to the app being typed into.
+        SetWindowLong(helper.Handle, GWL_EXSTYLE, GetWindowLong(helper.Handle, GWL_EXSTYLE) | WS_EX_NOACTIVATE);
+
+        TrayIcon.Icon = System.Drawing.SystemIcons.Application;
         HwndSource.FromHwnd(helper.Handle)?.AddHook(WndProc);
         
         // Update preview
@@ -128,14 +141,16 @@ public partial class MainWindow : Window
         if (!string.IsNullOrEmpty(_currentInput))
         {
             string transliterated = _engine.Transliterate(_currentInput);
-            SendToClipboard(transliterated + "\n");
+            SendToClipboard(transliterated);
+            System.Threading.Thread.Sleep(80);
+            SendKeys.Send("{ENTER}");
             _currentInput = "";
             UpdatePreview();
             _typingTimer?.Stop();
         }
         else
         {
-            SendToClipboard("\n");
+            SendKeys.Send("{ENTER}");
         }
     }
 
@@ -152,6 +167,9 @@ public partial class MainWindow : Window
 
     private void Language_Changed(object sender, RoutedEventArgs e)
     {
+        // Checked fires while XAML is still loading, before all controls exist.
+        if (!IsInitialized || _engine == null) return;
+
         if (sender == MarathiToggle && MarathiToggle.IsChecked == true)
         {
             HindiToggle.IsChecked = false;
@@ -178,7 +196,7 @@ public partial class MainWindow : Window
                 "3" => "३",
                 "4" => "४",
                 "5" => "५",
-                "6" => "७",
+                "6" => "६",
                 "7" => "७",
                 "8" => "८",
                 "9" => "९",
@@ -311,6 +329,19 @@ internal static class SendKeys
     private const uint KEYEVENTF_KEYUP = 0x0002;
 
     public static void Send(string keys)
+    {
+        if (keys == "{BACKSPACE}") { Tap(0x08); return; }
+        if (keys == "{ENTER}") { Tap(0x0D); return; }
+        SendCtrlV(keys);
+    }
+
+    private static void Tap(byte vk)
+    {
+        keybd_event(vk, 0, 0, UIntPtr.Zero);
+        keybd_event(vk, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+    }
+
+    private static void SendCtrlV(string keys)
     {
         if (keys == "^v")
         {
