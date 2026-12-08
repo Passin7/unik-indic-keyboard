@@ -17,7 +17,7 @@ public partial class App : Application
         
         DispatcherUnhandledException += (sender, args) =>
         {
-            MessageBox.Show($"Error: {args.Exception.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show($"Error: {args.Exception}", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
             args.Handled = true;
         };
     }
