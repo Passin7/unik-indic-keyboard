@@ -1,0 +1,76 @@
+name: Build and Release
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - 'v*'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
+        
+    - name: Restore dependencies
+      run: dotnet restore
+      
+    - name: Build
+      run: dotnet build -c Release --no-restore
+      
+    - name: Publish
+      run: dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o ./publish
+      
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: UnikIndicKeyboard
+        path: ./publish/*.exe
+        
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Download artifact
+      uses: actions/download-artifact@v4
+      with:
+        name: UnikIndicKeyboard
+        
+    - name: Create Release
+      uses: softprops/action-gh-release@v1
+      with:
+        files: UnikIndicKeyboard.exe
+        generate_release_notes: true
+        body: |
+          ## Unik Indic Keyboard v${{ github.ref_name }}
+          
+          A beautiful English to Devanagari (Marathi/Hindi) transliteration keyboard for Windows 10/11.
+          
+          ### Features:
+          - Real-time transliteration as you type
+          - Marathi and Hindi language support
+          - Google Indic Keyboard compatible typing
+          - Elegant and intuitive UI
+          
+          ### How to use:
+          1. Download the .exe file
+          2. Run the application
+          3. Type in English, see Devanagari instantly!
+          
+          ### Keyboard shortcuts:
+          - Click on keyboard keys to type
+          - Use the language toggle to switch between Marathi and Hindi
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
