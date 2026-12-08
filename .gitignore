@@ -1,0 +1,36 @@
+# .NET
+bin/
+obj/
+*.dll
+*.exe
+*.pdb
+*.user
+*.suo
+*.cache
+*.log
+
+# Build outputs
+publish/
+out/
+dist/
+
+# IDE
+.vs/
+.vscode/
+*.suo
+*.user
+.idea/
+
+# OS
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Packages
+*.nupkg
+packages/
+
+# Secrets
+*.env
+*.key
+*.pfx
